@@ -1,0 +1,106 @@
+# ===========================================================================
+# ColdScale — Full Stack Docker Compose
+# Orchestrates: demo-app, original workload, Prometheus, Grafana, dashboard
+# ===========================================================================
+version: "3.8"
+
+services:
+  # -----------------------------------------------------------------------
+  # Demo Application (Enhanced FastAPI Backend + Frontend)
+  # -----------------------------------------------------------------------
+  demo-app:
+    build:
+      context: ./demo_app
+      dockerfile: Dockerfile
+    container_name: coldscale-demo-app
+    ports:
+      - "8001:8000"
+    environment:
+      - PROCESSING_DELAY_MS=120
+      - HEAVY_DELAY_MS=500
+      - ML_DELAY_MS=300
+      - ENABLE_LATENCY_JITTER=true
+      - JITTER_RANGE_MS=50
+      - APP_PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - coldscale-net
+
+  # -----------------------------------------------------------------------
+  # Original Workload App (Backward Compat)
+  # -----------------------------------------------------------------------
+  workload-app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: coldscale-workload
+    ports:
+      - "8000:8000"
+    environment:
+      - PROCESSING_DELAY_MS=120
+      - APP_PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - coldscale-net
+
+  # -----------------------------------------------------------------------
+  # Prometheus — Metrics Collection
+  # -----------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: coldscale-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    restart: unless-stopped
+    networks:
+      - coldscale-net
+
+  # -----------------------------------------------------------------------
+  # Grafana — Dashboards
+  # -----------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: coldscale-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=coldscale
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - coldscale-net
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  coldscale-net:
+    driver: bridge

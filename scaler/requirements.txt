@@ -1,0 +1,7 @@
+prophet
+kubernetes
+prometheus-api-client
+requests
+numpy
+pandas
+matplotlib

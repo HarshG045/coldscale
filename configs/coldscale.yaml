@@ -1,0 +1,58 @@
+# ===========================================================================
+# ColdScale — Master Configuration File
+# All settings can be overridden by environment variables
+# ===========================================================================
+
+# Prometheus
+prometheus:
+  url: "http://localhost:9090"
+
+# Kubernetes target
+kubernetes:
+  namespace: "default"
+  deployment: "coldscale-app"
+
+# Scaling bounds
+scaling:
+  min_pods: 1
+  max_pods: 10
+  mode: "balanced"              # aggressive | safe | balanced
+  cooldown_sec: 60
+  engine_interval_sec: 30
+  anti_oscillation_window_sec: 180
+  capacity_per_pod_rps: 10.0
+
+# SLA
+sla:
+  threshold_ms: 500
+  violation_cost: 0.001
+
+# Cost
+cost:
+  per_pod_hour: 0.048           # AWS t3.small basis
+
+# Prediction
+prediction:
+  retrain_interval_minutes: 10
+  min_training_points: 20
+
+# File paths
+paths:
+  cold_start_file: "scaler/cold_start_measurements.json"
+  decisions_log: "scaler/scaling_decisions.json"
+  predictions_log: "scaler/predictions_log.csv"
+  sla_violation_log: "scaler/sla_violations.json"
+  scaling_events_log: "scaler/scaling_events.json"
+
+# Dashboard
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
+  metrics_push_interval_sec: 5
+
+# Load testing
+load_test:
+  default_host: "http://localhost:8000"
+  default_users: 50
+  default_spawn_rate: 5
+  default_duration: "40m"

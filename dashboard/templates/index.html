@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ColdScale — Predictive Autoscaler Dashboard</title>
+    <meta name="description" content="ColdScale cold-start aware predictive autoscaler control dashboard for Kubernetes">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-container">
+
+    <!-- ================================================================
+         SIDEBAR
+         ================================================================ -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <span class="logo-icon">CS</span>
+            <span class="logo-text">ColdScale</span>
+            <span class="version">v1.0 — Predictive Autoscaler</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-tab="overview" id="nav-overview">
+                <span class="nav-icon">📊</span> Overview
+            </div>
+            <div class="nav-item" data-tab="scaler" id="nav-scaler">
+                <span class="nav-icon">⚙️</span> Scaler
+            </div>
+            <div class="nav-item" data-tab="loadtest" id="nav-loadtest">
+                <span class="nav-icon">🔥</span> Load Test
+            </div>
+            <div class="nav-item" data-tab="evaluation" id="nav-evaluation">
+                <span class="nav-icon">📈</span> Evaluation
+            </div>
+            <div class="nav-item" data-tab="settings" id="nav-settings">
+                <span class="nav-icon">🔧</span> Settings
+            </div>
+        </nav>
+
+        <div class="sidebar-status">
+            <h4>System Status</h4>
+            <div class="status-row">
+                <span>Engine</span>
+                <span>
+                    <span class="status-dot stopped" id="status-engine-dot"></span>
+                    <span class="status-label stopped" id="status-engine-label">Stopped</span>
+                </span>
+            </div>
+            <div class="status-row">
+                <span>HPA</span>
+                <span>
+                    <span class="status-dot off" id="status-hpa-dot"></span>
+                    <span class="status-label off" id="status-hpa-label">Off</span>
+                </span>
+            </div>
+            <div class="status-row">
+                <span>Locust</span>
+                <span>
+                    <span class="status-dot idle" id="status-locust-dot"></span>
+                    <span class="status-label idle" id="status-locust-label">Idle</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="btn-kill-all" id="btn-kill-all" onclick="killAll()">⛔ Kill All Processes</button>
+        </div>
+    </aside>
+
+    <!-- ================================================================
+         MAIN CONTENT
+         ================================================================ -->
+    <main class="main-content">
+
+        <!-- ============================================================
+             TAB 1: OVERVIEW
+             ============================================================ -->
+        <div class="tab-content active" id="tab-overview">
+            <h1 class="tab-title">Overview</h1>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Current RPS</div>
+                    <div class="metric-value text-blue" id="metric-rps">0.00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Active Pods</div>
+                    <div class="metric-value text-green" id="metric-pods">0</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">P95 Latency</div>
+                    <div class="metric-value" id="metric-p95">0.00<span class="metric-unit">ms</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Cost</div>
+                    <div class="metric-value text-cyan" id="metric-cost">$0.00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">SLA Violations (5m)</div>
+                    <div class="metric-value" id="metric-sla">0</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Predictor MAPE</div>
+                    <div class="metric-value" id="metric-mape">—<span class="metric-unit">%</span></div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Live RPS &amp; Pod Count (Last 10 min)</div>
+                <div class="chart-wrapper h200">
+                    <canvas id="chart-rps-live"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">P95 Latency (Last 10 min)</div>
+                <div class="chart-wrapper h100">
+                    <canvas id="chart-latency-live"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TAB 2: SCALER
+             ============================================================ -->
+        <div class="tab-content" id="tab-scaler">
+            <h1 class="tab-title">Scaling Engine</h1>
+
+            <div class="metrics-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="metric-card">
+                    <div class="metric-label">Cold Start P95</div>
+                    <div class="metric-value text-amber" id="metric-coldstart-p95">—<span class="metric-unit">s</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Lookahead Window</div>
+                    <div class="metric-value text-cyan" id="metric-lookahead">—<span class="metric-unit">s</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Decisions Today</div>
+                    <div class="metric-value" id="metric-decisions-count">0</div>
+                </div>
+            </div>
+
+            <div class="data-table-container">
+                <div class="table-header">Scaling Decisions Log</div>
+                <div class="data-table-scroll">
+                    <table class="data-table" id="decisions-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Decision</th>
+                                <th>Pods</th>
+                                <th>Pred RPS</th>
+                                <th>Reason</th>
+                                <th>Cost Δ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="decisions-tbody">
+                            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">No decisions yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Predicted vs Actual RPS (Last 60 min)</div>
+                <div class="chart-wrapper h250">
+                    <canvas id="chart-pred-vs-actual"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TAB 3: LOAD TEST
+             ============================================================ -->
+        <div class="tab-content" id="tab-loadtest">
+            <h1 class="tab-title">Load Test</h1>
+
+            <div class="section-title">Select Scenario</div>
+            <div class="scenario-grid">
+                <div class="scenario-card selected" data-scenario="spike" id="scenario-spike" onclick="selectScenario('spike')">
+                    <h3>⚡ Spike Pattern</h3>
+                    <div class="scenario-meta">40 min · Peak 100 users</div>
+                    <p>Sudden 5× spike at 10 min, drop at 20 min, second spike at 35 min. Tests reactive scaling.</p>
+                </div>
+                <div class="scenario-card" data-scenario="gradual" id="scenario-gradual" onclick="selectScenario('gradual')">
+                    <h3>📈 Gradual Ramp</h3>
+                    <div class="scenario-meta">40 min · Peak 100 users</div>
+                    <p>Linear ramp from 10 to 100 users over 25 min, then sustained peak. Tests predictive accuracy.</p>
+                </div>
+                <div class="scenario-card" data-scenario="flash" id="scenario-flash" onclick="selectScenario('flash')">
+                    <h3>💥 Flash Crowd</h3>
+                    <div class="scenario-meta">35 min · Peak 120 users</div>
+                    <p>Instant jump to 120 users at 15 min, drop at 25 min, second flash at 30 min. Worst-case test.</p>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">User Count</label>
+                    <div class="config-row">
+                        <div class="config-control">
+                            <input type="range" class="form-range" id="locust-users" min="10" max="200" value="50" oninput="document.getElementById('locust-users-val').textContent=this.value">
+                            <span class="slider-value" id="locust-users-val">50</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Spawn Rate (users/sec)</label>
+                    <div class="config-row">
+                        <div class="config-control">
+                            <input type="range" class="form-range" id="locust-spawn" min="1" max="20" value="5" oninput="document.getElementById('locust-spawn-val').textContent=this.value">
+                            <span class="slider-value" id="locust-spawn-val">5</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Target Host</label>
+                <input type="text" class="form-input" id="locust-host" value="http://localhost:8001" style="max-width:400px;">
+            </div>
+
+            <div class="flex-row" style="margin-top: 12px;">
+                <button class="btn btn-success btn-lg" id="btn-start-locust" onclick="startLocust()">▶ Start Test</button>
+                <button class="btn btn-danger btn-lg" id="btn-stop-locust" onclick="stopLocust()" disabled>■ Stop Test</button>
+            </div>
+
+            <div id="locust-live-section" style="display:none;">
+                <div class="section-title">Live Test Statistics</div>
+                <div class="live-stats">
+                    <div class="live-stat">
+                        <div class="stat-label">Users</div>
+                        <div class="stat-value" id="live-users">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">RPS</div>
+                        <div class="stat-value" id="live-rps">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">P50</div>
+                        <div class="stat-value" id="live-p50">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">P95</div>
+                        <div class="stat-value" id="live-p95">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">P99</div>
+                        <div class="stat-value" id="live-p99">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">Fail %</div>
+                        <div class="stat-value" id="live-fail">0</div>
+                    </div>
+                    <div class="live-stat">
+                        <div class="stat-label">Elapsed</div>
+                        <div class="stat-value" id="live-elapsed">0:00</div>
+                    </div>
+                </div>
+
+                <div class="progress-bar-container" id="scenario-progress">
+                    <div class="progress-segment baseline" style="width:25%">Baseline</div>
+                    <div class="progress-segment ramp" style="width:12%">Ramp</div>
+                    <div class="progress-segment spike" style="width:13%">Spike</div>
+                    <div class="progress-segment recovery" style="width:50%">Recovery</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TAB 4: EVALUATION
+             ============================================================ -->
+        <div class="tab-content" id="tab-evaluation">
+            <h1 class="tab-title">Evaluation</h1>
+
+            <div class="section-title">Experiment Controls</div>
+            <div class="flex-row">
+                <button class="btn btn-outline" id="btn-run-hpa" onclick="runExperiment('hpa')">▶ Run HPA Baseline</button>
+                <button class="btn btn-primary" id="btn-run-coldscale" onclick="runExperiment('coldscale')">▶ Run ColdScale Test</button>
+                <button class="btn btn-outline" id="btn-compare" onclick="loadComparison()">📊 Compare Results</button>
+            </div>
+
+            <div class="grid-3" style="margin-bottom: 16px;">
+                <div class="metric-card">
+                    <div class="metric-label">HPA Run</div>
+                    <div class="metric-value" id="eval-hpa-status" style="font-size:14px;">Not started</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">ColdScale Run</div>
+                    <div class="metric-value" id="eval-cs-status" style="font-size:14px;">Not started</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Comparison</div>
+                    <div class="metric-value" id="eval-comp-status" style="font-size:14px;">—</div>
+                </div>
+            </div>
+
+            <div class="data-table-container" id="comparison-table-container" style="display:none;">
+                <div class="table-header">HPA vs ColdScale — Comparison</div>
+                <div class="data-table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>HPA</th>
+                                <th>ColdScale</th>
+                                <th>Better By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid-2" id="eval-charts-container" style="display:none;">
+                <div class="chart-container">
+                    <div class="chart-title">HPA — Pod Count Timeline</div>
+                    <div class="chart-wrapper h250">
+                        <canvas id="chart-hpa-pods"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">ColdScale — Pod Count Timeline</div>
+                    <div class="chart-wrapper h250">
+                        <canvas id="chart-cs-pods"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cost-summary" id="cost-summary" style="display:none;">
+                <div class="cost-row">
+                    <span>HPA total cost</span>
+                    <span id="cost-hpa">$0.00</span>
+                </div>
+                <div class="cost-row">
+                    <span>ColdScale total cost</span>
+                    <span id="cost-cs">$0.00</span>
+                </div>
+                <div class="cost-row saved">
+                    <span>Savings</span>
+                    <span id="cost-saved">$0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             TAB 5: SETTINGS
+             ============================================================ -->
+        <div class="tab-content" id="tab-settings">
+            <h1 class="tab-title">Settings</h1>
+
+            <div class="config-section">
+                <h3>Engine Configuration</h3>
+                <div class="config-row">
+                    <label>MIN_PODS</label>
+                    <div class="config-control">
+                        <input type="range" class="form-range" id="cfg-min-pods" min="1" max="5" value="1" oninput="document.getElementById('cfg-min-pods-val').textContent=this.value">
+                        <span class="slider-value" id="cfg-min-pods-val">1</span>
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>MAX_PODS</label>
+                    <div class="config-control">
+                        <input type="range" class="form-range" id="cfg-max-pods" min="5" max="20" value="10" oninput="document.getElementById('cfg-max-pods-val').textContent=this.value">
+                        <span class="slider-value" id="cfg-max-pods-val">10</span>
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>SLA Threshold (ms)</label>
+                    <div class="config-control">
+                        <input type="number" class="form-input" id="cfg-sla" value="500" min="100" max="2000" style="width:100px;">
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>Cooldown (sec)</label>
+                    <div class="config-control">
+                        <input type="number" class="form-input" id="cfg-cooldown" value="60" min="30" max="300" style="width:100px;">
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>Engine Interval (sec)</label>
+                    <div class="config-control">
+                        <input type="number" class="form-input" id="cfg-interval" value="30" min="10" max="60" style="width:100px;">
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>Capacity per Pod (RPS)</label>
+                    <div class="config-control">
+                        <input type="number" class="form-input" id="cfg-capacity" value="10.0" min="1" max="50" step="0.5" style="width:100px;">
+                    </div>
+                </div>
+                <div style="margin-top: 16px;">
+                    <button class="btn btn-primary" onclick="saveConfig()">💾 Save Config</button>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h3>Connections</h3>
+                <div class="form-group">
+                    <label class="form-label">Prometheus URL</label>
+                    <div class="flex-row">
+                        <input type="text" class="form-input flex-grow" id="cfg-prometheus-url" value="http://localhost:9090">
+                        <button class="btn btn-outline" onclick="testConnection()">Test</button>
+                        <span class="connection-result" id="connection-result" style="display:none;"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kubernetes Namespace</label>
+                    <input type="text" class="form-input" id="cfg-namespace" value="default" style="max-width:300px;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Deployment Name</label>
+                    <input type="text" class="form-input" id="cfg-deployment" value="coldscale-app" style="max-width:300px;">
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h3>Cold Start Measurement</h3>
+                <div class="flex-row">
+                    <span style="color: var(--text-secondary); font-size: 13px;">
+                        Last measurement: <strong id="coldstart-last-time">—</strong>
+                        &nbsp;|&nbsp; P95: <strong id="coldstart-last-p95">—</strong>
+                    </span>
+                </div>
+                <button class="btn btn-primary" id="btn-run-coldstart" onclick="runColdStart()">
+                    🧊 Run Cold Start Measurement (20×)
+                </button>
+                <div id="coldstart-progress" style="display:none; margin-top: 12px;">
+                    <span class="spinner"></span>
+                    <span id="coldstart-progress-text">Measuring...</span>
+                </div>
+                <div id="coldstart-result" style="display:none; margin-top: 12px;"></div>
+            </div>
+
+            <div class="danger-zone">
+                <h3>⚠️ Danger Zone</h3>
+                <button class="btn btn-danger" onclick="confirmAction('clear_decisions', 'Clear all scaling decisions?')">Clear Decisions Log</button>
+                <button class="btn btn-danger" onclick="confirmAction('clear_predictions', 'Clear predictions log?')">Clear Predictions Log</button>
+                <button class="btn btn-danger" onclick="confirmAction('stop_engine', 'Stop the scaling engine?')">Stop Engine</button>
+                <button class="btn btn-danger" onclick="confirmAction('kill_all', 'Kill ALL running processes?')">Kill All Processes</button>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- Socket.IO -->
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.4/dist/socket.io.min.js"></script>
+<!-- Dashboard JS -->
+<script src="/static/main.js"></script>
+</body>
+</html>

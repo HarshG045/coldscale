@@ -1,0 +1,35 @@
+# ===========================================================================
+# ColdScale — Ingress Configuration
+# Routes external traffic to the application services
+# ===========================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: coldscale-ingress
+  namespace: default
+  labels:
+    app: coldscale
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: coldscale.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: coldscale-app
+                port:
+                  number: 8000
+          - path: /demo
+            pathType: Prefix
+            backend:
+              service:
+                name: coldscale-demo-app
+                port:
+                  number: 8000

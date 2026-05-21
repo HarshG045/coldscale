@@ -1,0 +1,51 @@
+2026-05-21 22:17:32,337 [INFO] coldscale.cold_start: Loaded kubeconfig from default location
+2026-05-21 22:17:32,338 [INFO] coldscale.scaling_engine: ScalingEngine initialized
+2026-05-21 22:17:32,338 [INFO] coldscale.scaling_engine: ScalingEngine starting (interval=30s, cooldown=60s, pods=1–10, SLA=500ms)
+2026-05-21 22:17:32,381 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:17:32,392 [WARNING] coldscale.cold_start: Could not load cold start p95 ([Errno 2] No such file or directory: 'scaler/cold_start_measurements.json'), using default 45.0s
+2026-05-21 22:17:32,393 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:18:41,974 [INFO] coldscale.cold_start: Loaded kubeconfig from default location
+2026-05-21 22:18:41,994 [INFO] coldscale.scaling_engine: ScalingEngine initialized
+2026-05-21 22:18:41,994 [INFO] coldscale.scaling_engine: ScalingEngine starting (interval=30s, cooldown=60s, pods=1–10, SLA=500ms)
+2026-05-21 22:18:42,077 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:18:42,091 [WARNING] coldscale.cold_start: Could not load cold start p95 ([Errno 2] No such file or directory: 'scaler/cold_start_measurements.json'), using default 45.0s
+2026-05-21 22:18:42,093 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:19:12,151 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:19:12,163 [WARNING] coldscale.cold_start: Could not load cold start p95 ([Errno 2] No such file or directory: 'scaler/cold_start_measurements.json'), using default 45.0s
+2026-05-21 22:19:12,164 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:19:42,221 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:19:42,234 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:20:12,312 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:20:12,326 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:20:42,410 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:20:42,424 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:21:12,537 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:21:12,551 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:21:42,633 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:21:42,663 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:22:12,711 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:22:12,723 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:22:42,813 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:22:42,833 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:23:12,919 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:23:12,945 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:23:43,013 [INFO] coldscale.scaling_engine: Cycle: rps=29.93 pods=2 p95=480.00ms
+2026-05-21 22:23:43,043 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:24:18,169 [INFO] coldscale.scaling_engine: Cycle: rps=121.38 pods=2 p95=480.00ms
+2026-05-21 22:24:19,922 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:24:50,027 [INFO] coldscale.scaling_engine: Cycle: rps=107.40 pods=2 p95=480.00ms
+2026-05-21 22:24:50,075 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:25:20,132 [INFO] coldscale.scaling_engine: Cycle: rps=154.55 pods=2 p95=480.00ms
+2026-05-21 22:25:20,152 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:25:50,241 [INFO] coldscale.scaling_engine: Cycle: rps=31.11 pods=2 p95=480.00ms
+2026-05-21 22:25:50,287 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:26:20,349 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:26:20,364 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:26:50,460 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:26:50,474 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:27:20,580 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:27:20,607 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:27:50,705 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:27:50,743 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-21 22:28:20,829 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
+2026-05-21 22:28:20,853 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)

@@ -1,0 +1,10 @@
+# ===========================================================================
+# ColdScale — Namespace
+# ===========================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: coldscale
+  labels:
+    app.kubernetes.io/part-of: coldscale
+    app.kubernetes.io/managed-by: kubectl

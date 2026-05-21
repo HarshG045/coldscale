@@ -1,0 +1,24 @@
+# ===========================================================================
+# ColdScale — Prometheus ServiceMonitor
+# Tells the kube-prometheus-stack to scrape the FastAPI /metrics endpoint
+# ===========================================================================
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: coldscale-monitor
+  namespace: default
+  labels:
+    app: coldscale-app
+    release: kube-prom          # Matches Helm release name
+spec:
+  selector:
+    matchLabels:
+      app: coldscale-app
+  namespaceSelector:
+    matchNames:
+      - default
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

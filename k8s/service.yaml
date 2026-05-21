@@ -1,0 +1,21 @@
+# ===========================================================================
+# ColdScale — NodePort Service
+# Exposes the FastAPI workload on port 8000
+# ===========================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: coldscale-app
+  namespace: default
+  labels:
+    app: coldscale-app
+spec:
+  type: NodePort
+  selector:
+    app: coldscale-app
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8000
+      targetPort: 8000
+      nodePort: 30080

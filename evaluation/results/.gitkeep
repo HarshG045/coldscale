@@ -1,0 +1,6 @@
+# This directory stores experiment results
+# Each run creates a subdirectory with:
+#   - prometheus_snapshot.json
+#   - summary_stats.json
+#   - decisions.json
+#   - locust_stats.csv

@@ -1,0 +1,62 @@
+# ===========================================================================
+# ColdScale — Application Deployment
+# 2 replicas, resource limits, health probes
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coldscale-app
+  namespace: default
+  labels:
+    app: coldscale-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: coldscale-app
+  template:
+    metadata:
+      labels:
+        app: coldscale-app
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: coldscale-app
+          image: coldscale-app:latest
+          imagePullPolicy: Never          # Uses minikube local image
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          env:
+            - name: PROCESSING_DELAY_MS
+              value: "120"
+            - name: APP_PORT
+              value: "8000"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+      terminationGracePeriodSeconds: 30

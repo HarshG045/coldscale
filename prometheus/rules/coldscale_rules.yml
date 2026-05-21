@@ -1,0 +1,68 @@
+# ===========================================================================
+# ColdScale — Prometheus Recording & Alerting Rules
+# ===========================================================================
+groups:
+  - name: coldscale_recording_rules
+    interval: 15s
+    rules:
+      # Pre-computed RPS for faster dashboard queries
+      - record: coldscale:rps:rate1m
+        expr: sum(rate(http_requests_total[1m]))
+
+      # Pre-computed P95 latency
+      - record: coldscale:p95_latency:1m
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le)) * 1000
+
+      # Pre-computed P99 latency
+      - record: coldscale:p99_latency:1m
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1m])) by (le)) * 1000
+
+      # Error rate
+      - record: coldscale:error_rate:1m
+        expr: sum(rate(http_requests_total{status=~"5.."}[1m])) / sum(rate(http_requests_total[1m]))
+
+      # Active connections
+      - record: coldscale:active_connections
+        expr: sum(http_requests_inprogress)
+
+  - name: coldscale_alerts
+    rules:
+      # SLA violation: P95 latency exceeds 500ms
+      - alert: ColdScaleSLAViolation
+        expr: coldscale:p95_latency:1m > 500
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 latency exceeds SLA threshold"
+          description: "P95 latency is {{ $value | printf \"%.0f\" }}ms (threshold: 500ms)"
+
+      # Critical: P95 latency exceeds 1000ms
+      - alert: ColdScaleLatencyCritical
+        expr: coldscale:p95_latency:1m > 1000
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "P95 latency critically high"
+          description: "P95 latency is {{ $value | printf \"%.0f\" }}ms — immediate scaling needed"
+
+      # High error rate
+      - alert: ColdScaleHighErrorRate
+        expr: coldscale:error_rate:1m > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error rate exceeds 5%"
+          description: "Error rate is {{ $value | printf \"%.1f\" }}%"
+
+      # No pods running
+      - alert: ColdScaleNoPods
+        expr: count(up{job="coldscale-app"}) == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "No ColdScale pods running"
+          description: "All application pods are down"

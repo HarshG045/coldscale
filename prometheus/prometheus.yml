@@ -1,0 +1,56 @@
+# ===========================================================================
+# ColdScale — Prometheus Configuration
+# Scrapes: demo-app, workload-app, Prometheus self-monitoring
+# ===========================================================================
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+rule_files:
+  - "/etc/prometheus/rules/*.yml"
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # ColdScale Demo Application
+  - job_name: "coldscale-demo-app"
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["demo-app:8000"]
+        labels:
+          app: "coldscale-demo"
+          environment: "docker"
+
+  # ColdScale Original Workload App
+  - job_name: "coldscale-app"
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["workload-app:8000"]
+        labels:
+          app: "coldscale-app"
+          environment: "docker"
+
+  # Kubernetes service discovery (when deployed to K8s)
+  # Uncomment below for Kubernetes deployment
+  # - job_name: "kubernetes-pods"
+  #   kubernetes_sd_configs:
+  #     - role: pod
+  #   relabel_configs:
+  #     - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+  #       action: keep
+  #       regex: true
+  #     - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+  #       action: replace
+  #       target_label: __metrics_path__
+  #       regex: (.+)
+  #     - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+  #       action: replace
+  #       regex: ([^:]+)(?::\d+)?;(\d+)
+  #       replacement: $1:$2
+  #       target_label: __address__

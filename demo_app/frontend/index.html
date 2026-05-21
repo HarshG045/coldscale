@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ColdScale — Demo Application</title>
+    <meta name="description" content="ColdScale demo application for testing predictive Kubernetes autoscaling">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ================================================================
+         SIDEBAR NAVIGATION
+         ================================================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <rect width="28" height="28" rx="8" fill="url(#brand-grad)"/>
+                    <path d="M8 14L12 10L16 14L20 8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M8 20L12 16L16 18L20 12" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <defs><linearGradient id="brand-grad" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">ColdScale</span>
+                <span class="brand-sub">Predictive Autoscaler</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebar-nav">
+            <a class="nav-link active" data-page="home" href="#home">
+                <span class="nav-icon">🏠</span><span class="nav-text">Home</span>
+            </a>
+            <a class="nav-link" data-page="metrics" href="#metrics">
+                <span class="nav-icon">📊</span><span class="nav-text">Live Metrics</span>
+            </a>
+            <a class="nav-link" data-page="loadgen" href="#loadgen">
+                <span class="nav-icon">🔥</span><span class="nav-text">Load Generator</span>
+            </a>
+            <a class="nav-link" data-page="scaling" href="#scaling">
+                <span class="nav-icon">⚡</span><span class="nav-text">Scaling Dashboard</span>
+            </a>
+            <a class="nav-link" data-page="analytics" href="#analytics">
+                <span class="nav-icon">📈</span><span class="nav-text">Analytics</span>
+            </a>
+            <a class="nav-link" data-page="sla" href="#sla">
+                <span class="nav-icon">🛡️</span><span class="nav-text">SLA Violations</span>
+            </a>
+            <a class="nav-link" data-page="cost" href="#cost">
+                <span class="nav-icon">💰</span><span class="nav-text">Cost Analysis</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="connection-badge" id="connection-badge">
+                <span class="conn-dot"></span>
+                <span class="conn-text">Connecting...</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================================================================
+         MAIN CONTENT AREA
+         ================================================================ -->
+    <main class="main-area">
+
+        <!-- ============================================================
+             PAGE: HOME
+             ============================================================ -->
+        <section class="page active" id="page-home">
+            <div class="page-header">
+                <h1 class="page-title">System Overview</h1>
+                <div class="header-actions">
+                    <span class="live-badge" id="live-indicator">● LIVE</span>
+                </div>
+            </div>
+
+            <!-- Status Banner -->
+            <div class="alert-banner" id="alert-banner" style="display:none;">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-text" id="alert-text"></span>
+                <button class="alert-close" onclick="this.parentElement.style.display='none'">✕</button>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">📡</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-rps">0.0</span>
+                        <span class="kpi-label">Requests/sec</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-rps-trend"></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#10b981,#059669);">🟢</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-pods">0</span>
+                        <span class="kpi-label">Active Pods</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-pods-trend"></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);">⏱️</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-p95">0<small>ms</small></span>
+                        <span class="kpi-label">P95 Latency</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-p95-trend"></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);">🚨</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-sla">0</span>
+                        <span class="kpi-label">SLA Violations</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-sla-trend"></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#06b6d4,#0891b2);">💲</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-cost">$0.00</span>
+                        <span class="kpi-label">Cluster Cost</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-cost-trend"></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">🎯</div>
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="kpi-mape">—<small>%</small></span>
+                        <span class="kpi-label">Prediction MAPE</span>
+                    </div>
+                    <div class="kpi-trend" id="kpi-mape-trend"></div>
+                </div>
+            </div>
+
+            <!-- Interactive Live Demo -->
+            <div class="section-card">
+                <h2 class="section-title">Interactive Live Demo (Generate Traffic)</h2>
+                <p style="color: #9ca3af; margin-bottom: 1rem; font-size: 0.9rem;">
+                    Tap these buttons to send real HTTP requests directly to this application. Share this public link with your classmates/audience to let them generate traffic from their phones live!
+                </p>
+                <div class="action-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <button class="action-btn" onclick="sendDemoRequest('/api/data')" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; cursor: pointer; padding: 12px; border-radius: 6px;">
+                        <span class="action-icon">⚡</span>
+                        <span class="action-label" style="font-weight: 500;">Standard Request (/api/data)</span>
+                    </button>
+                    <button class="action-btn" onclick="sendDemoRequest('/api/heavy')" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; cursor: pointer; padding: 12px; border-radius: 6px;">
+                        <span class="action-icon">🔥</span>
+                        <span class="action-label" style="font-weight: 500;">Heavy Compute (/api/heavy)</span>
+                    </button>
+                </div>
+                <div id="demo-request-status" style="margin-top: 1rem; font-size: 0.85rem; font-weight: 500; color: #10b981; display: none; text-align: center; padding: 8px; border-radius: 4px; background: rgba(255,255,255,0.03);">
+                    Request sent successfully!
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="section-card">
+                <h2 class="section-title">Quick Actions</h2>
+                <div class="action-grid">
+                    <button class="action-btn action-engine" id="btn-toggle-engine" onclick="toggleEngine()">
+                        <span class="action-icon">⚙️</span>
+                        <span class="action-label">Start Engine</span>
+                    </button>
+                    <button class="action-btn action-hpa" onclick="toggleHPA()">
+                        <span class="action-icon">📐</span>
+                        <span class="action-label" id="btn-hpa-label">Enable HPA</span>
+                    </button>
+                    <button class="action-btn action-spike" onclick="triggerSpike()">
+                        <span class="action-icon">💥</span>
+                        <span class="action-label">Trigger Spike</span>
+                    </button>
+                    <button class="action-btn action-test" onclick="navigateTo('loadgen')">
+                        <span class="action-icon">🔥</span>
+                        <span class="action-label">Run Load Test</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mini Chart -->
+            <div class="section-card">
+                <h2 class="section-title">Traffic Overview <small>(last 10 min)</small></h2>
+                <div class="chart-box" style="height:220px;">
+                    <canvas id="chart-home-traffic"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: LIVE METRICS
+             ============================================================ -->
+        <section class="page" id="page-metrics">
+            <div class="page-header">
+                <h1 class="page-title">Live Metrics</h1>
+                <span class="live-badge">● LIVE</span>
+            </div>
+
+            <div class="metrics-row">
+                <div class="metric-tile">
+                    <span class="tile-label">RPS</span>
+                    <span class="tile-value" id="m-rps">0.0</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Predicted RPS</span>
+                    <span class="tile-value text-purple" id="m-pred-rps">0.0</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Pods</span>
+                    <span class="tile-value text-green" id="m-pods">0</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">P95</span>
+                    <span class="tile-value" id="m-p95">0ms</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">P99</span>
+                    <span class="tile-value" id="m-p99">0ms</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">CPU</span>
+                    <span class="tile-value" id="m-cpu">0%</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Memory</span>
+                    <span class="tile-value" id="m-mem">0Mi</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">SLA Viol.</span>
+                    <span class="tile-value text-red" id="m-sla">0</span>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="section-card">
+                    <h3 class="section-title">RPS & Predicted RPS</h3>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-rps-detail"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h3 class="section-title">P95 / P99 Latency</h3>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-latency-detail"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h3 class="section-title">Pod Count</h3>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-pods-detail"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h3 class="section-title">CPU & Memory</h3>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-resources-detail"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: LOAD GENERATOR
+             ============================================================ -->
+        <section class="page" id="page-loadgen">
+            <div class="page-header">
+                <h1 class="page-title">Load Generator</h1>
+            </div>
+
+            <div class="section-card">
+                <h2 class="section-title">Select Scenario</h2>
+                <div class="scenario-picker">
+                    <div class="scenario-option selected" data-scenario="spike" onclick="pickScenario(this)">
+                        <div class="scenario-icon">⚡</div>
+                        <div class="scenario-name">Spike</div>
+                        <div class="scenario-desc">Sudden 5× spike, dual-peak</div>
+                        <div class="scenario-meta">40 min · 100 users</div>
+                    </div>
+                    <div class="scenario-option" data-scenario="gradual" onclick="pickScenario(this)">
+                        <div class="scenario-icon">📈</div>
+                        <div class="scenario-name">Gradual Ramp</div>
+                        <div class="scenario-desc">Linear 10→100 user ramp</div>
+                        <div class="scenario-meta">40 min · 100 users</div>
+                    </div>
+                    <div class="scenario-option" data-scenario="flash" onclick="pickScenario(this)">
+                        <div class="scenario-icon">💥</div>
+                        <div class="scenario-name">Flash Crowd</div>
+                        <div class="scenario-desc">Instant jump to 120 users</div>
+                        <div class="scenario-meta">35 min · 120 users</div>
+                    </div>
+                    <div class="scenario-option" data-scenario="sustained" onclick="pickScenario(this)">
+                        <div class="scenario-icon">🏋️</div>
+                        <div class="scenario-name">Sustained Heavy</div>
+                        <div class="scenario-desc">Constant 80 users, 60 min</div>
+                        <div class="scenario-meta">60 min · 80 users</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <h2 class="section-title">Parameters</h2>
+                <div class="param-grid">
+                    <div class="param-field">
+                        <label>Users</label>
+                        <input type="range" id="lg-users" min="5" max="200" value="50" oninput="document.getElementById('lg-users-val').textContent=this.value">
+                        <span class="param-val" id="lg-users-val">50</span>
+                    </div>
+                    <div class="param-field">
+                        <label>Spawn Rate</label>
+                        <input type="range" id="lg-spawn" min="1" max="30" value="5" oninput="document.getElementById('lg-spawn-val').textContent=this.value">
+                        <span class="param-val" id="lg-spawn-val">5</span>
+                    </div>
+                    <div class="param-field">
+                        <label>Target Host</label>
+                        <input type="text" id="lg-host" value="http://localhost:8000" class="text-input">
+                    </div>
+                    <div class="param-field">
+                        <label>Duration</label>
+                        <input type="text" id="lg-duration" value="40m" class="text-input" style="width:100px;">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary btn-lg" id="btn-start-load" onclick="startLoadTest()">▶ Start Load Test</button>
+                    <button class="btn btn-danger btn-lg" id="btn-stop-load" onclick="stopLoadTest()" disabled>■ Stop</button>
+                </div>
+            </div>
+
+            <div class="section-card" id="loadtest-live" style="display:none;">
+                <h2 class="section-title">Live Test Statistics</h2>
+                <div class="metrics-row">
+                    <div class="metric-tile"><span class="tile-label">Users</span><span class="tile-value" id="lt-users">0</span></div>
+                    <div class="metric-tile"><span class="tile-label">RPS</span><span class="tile-value" id="lt-rps">0</span></div>
+                    <div class="metric-tile"><span class="tile-label">P50</span><span class="tile-value" id="lt-p50">0ms</span></div>
+                    <div class="metric-tile"><span class="tile-label">P95</span><span class="tile-value" id="lt-p95">0ms</span></div>
+                    <div class="metric-tile"><span class="tile-label">P99</span><span class="tile-value" id="lt-p99">0ms</span></div>
+                    <div class="metric-tile"><span class="tile-label">Failures</span><span class="tile-value text-red" id="lt-fail">0%</span></div>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="lt-progress" style="width:0%"></div>
+                </div>
+                <span class="progress-label" id="lt-elapsed">Elapsed: 0:00</span>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: SCALING DASHBOARD
+             ============================================================ -->
+        <section class="page" id="page-scaling">
+            <div class="page-header">
+                <h1 class="page-title">Scaling Dashboard</h1>
+            </div>
+
+            <div class="metrics-row">
+                <div class="metric-tile">
+                    <span class="tile-label">Cold Start P95</span>
+                    <span class="tile-value text-amber" id="sc-coldstart">—s</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Lookahead</span>
+                    <span class="tile-value text-cyan" id="sc-lookahead">—s</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Scaling Events</span>
+                    <span class="tile-value" id="sc-events">0</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="tile-label">Engine Mode</span>
+                    <span class="tile-value text-green" id="sc-mode">Balanced</span>
+                </div>
+            </div>
+
+            <!-- Pod Visualization -->
+            <div class="section-card">
+                <h2 class="section-title">Pod Visualization</h2>
+                <div class="pod-grid" id="pod-grid">
+                    <div class="pod-placeholder">No pod data available</div>
+                </div>
+            </div>
+
+            <!-- Decisions Table -->
+            <div class="section-card">
+                <h2 class="section-title">Scaling Decisions Log</h2>
+                <div class="table-scroll">
+                    <table class="data-table" id="scaling-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Decision</th>
+                                <th>Pods</th>
+                                <th>Predicted RPS</th>
+                                <th>Reason</th>
+                                <th>Cost Δ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scaling-tbody">
+                            <tr><td colspan="6" class="empty-state">No scaling decisions yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <h2 class="section-title">Scaling Timeline</h2>
+                <div class="chart-box" style="height:220px;"><canvas id="chart-scaling-timeline"></canvas></div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: ANALYTICS
+             ============================================================ -->
+        <section class="page" id="page-analytics">
+            <div class="page-header">
+                <h1 class="page-title">Analytics</h1>
+            </div>
+
+            <div class="charts-grid">
+                <div class="section-card full-width">
+                    <h2 class="section-title">Predicted vs Actual RPS</h2>
+                    <div class="chart-box" style="height:300px;"><canvas id="chart-pred-actual"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h2 class="section-title">Prediction Accuracy (MAPE)</h2>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-mape-trend"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h2 class="section-title">Forecast Error Distribution</h2>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-error-dist"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: SLA VIOLATIONS
+             ============================================================ -->
+        <section class="page" id="page-sla">
+            <div class="page-header">
+                <h1 class="page-title">SLA Violations</h1>
+            </div>
+
+            <div class="kpi-grid kpi-4">
+                <div class="kpi-card kpi-danger">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="sla-total">0</span>
+                        <span class="kpi-label">Total Violations</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="sla-avail">100<small>%</small></span>
+                        <span class="kpi-label">Availability</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="sla-timeout">0</span>
+                        <span class="kpi-label">Timeouts</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="sla-downtime">0<small>s</small></span>
+                        <span class="kpi-label">Downtime</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card full-width">
+                <h2 class="section-title">Violation Timeline</h2>
+                <div class="chart-box" style="height:200px;"><canvas id="chart-sla-timeline"></canvas></div>
+            </div>
+
+            <div class="section-card full-width">
+                <h2 class="section-title">Latency Heatmap</h2>
+                <div class="heatmap-container" id="sla-heatmap">
+                    <div class="heatmap-placeholder">Collecting data...</div>
+                </div>
+            </div>
+
+            <div class="section-card full-width">
+                <h2 class="section-title">Recent Violations</h2>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Time</th><th>Type</th><th>P95 Latency</th><th>Threshold</th><th>Severity</th></tr></thead>
+                        <tbody id="sla-violations-tbody">
+                            <tr><td colspan="5" class="empty-state">No violations recorded</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: COST ANALYSIS
+             ============================================================ -->
+        <section class="page" id="page-cost">
+            <div class="page-header">
+                <h1 class="page-title">Cost Analysis</h1>
+            </div>
+
+            <div class="kpi-grid kpi-4">
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="cost-total">$0.00</span>
+                        <span class="kpi-label">Total Cost</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value" id="cost-per-req">$0.00</span>
+                        <span class="kpi-label">Cost / Request</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value text-red" id="cost-wasted">$0.00</span>
+                        <span class="kpi-label">Wasted (Idle)</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-content">
+                        <span class="kpi-value text-green" id="cost-efficiency">0<small>%</small></span>
+                        <span class="kpi-label">Efficiency</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card full-width">
+                <h2 class="section-title">HPA vs ColdScale — Cost Comparison</h2>
+                <div class="chart-box" style="height:300px;"><canvas id="chart-cost-compare"></canvas></div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="section-card">
+                    <h2 class="section-title">Cost Over Time</h2>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-cost-timeline"></canvas></div>
+                </div>
+                <div class="section-card">
+                    <h2 class="section-title">Resource Utilization</h2>
+                    <div class="chart-box" style="height:250px;"><canvas id="chart-utilization"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Comparison Summary Table -->
+            <div class="section-card full-width" id="cost-comparison-table" style="display:none;">
+                <h2 class="section-title">Comparison Summary</h2>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Metric</th><th>HPA</th><th>ColdScale</th><th>Savings</th></tr></thead>
+                        <tbody id="cost-comparison-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.4/dist/socket.io.min.js"></script>
+<!-- App Logic -->
+<script src="/js/app.js"></script>
+</body>
+</html>
