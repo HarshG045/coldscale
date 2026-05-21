@@ -1,0 +1,7 @@
+metric,hpa_value,coldscale_value,improvement_pct,unit
+reaction_time_sec,inf,inf,N/A,seconds
+p95_latency_spike_ms,480.5,480.0,0.1,milliseconds
+sla_violations_count,0,0,0.0,count
+total_cost_usd,0.0028,0.016,-471.4,USD
+overprovision_min,0.0,0.0,0.0,minutes
+predictor_mape_pct,N/A,N/A,N/A,percent

@@ -1,0 +1,1 @@
+{"timestamp": "2026-05-21T20:39:40.145649+00:00", "current_rps": 53.43, "predicted_rps": 106.49, "current_pods": 10, "target_pods": 10, "decision": "HOLD", "reason": "At optimal count (10 pods)", "cost_delta": 0.0, "p95_latency_ms": 480.0, "lookahead_sec": 51.2, "predictor_mape": null, "scaling_mode": "balanced", "is_anomaly": false, "trend": "stable", "sla_violation": false}

@@ -178,8 +178,8 @@ def _generate_charts(report_dir: str, hpa: dict, cs: dict):
     # 1. Latency comparison
     labels = ["HPA", "ColdScale"]
     latency_vals = [
-        _safe_get(hpa, "p95_latency_ms", "mean", 0),
-        _safe_get(cs, "p95_latency_ms", "mean", 0),
+        _safe_get(hpa, "p95_latency_ms", "mean", default=0) or 0,
+        _safe_get(cs, "p95_latency_ms", "mean", default=0) or 0,
     ]
     axes[0].bar(labels, latency_vals, color=["#ef4444", "#6366f1"], width=0.5)
     axes[0].set_title("Avg P95 Latency (ms)", color="#e8e8f0")
@@ -187,8 +187,8 @@ def _generate_charts(report_dir: str, hpa: dict, cs: dict):
 
     # 2. SLA Violations
     sla_vals = [
-        _safe_get(hpa, "p95_latency_ms", "p95_violations", 0),
-        _safe_get(cs, "p95_latency_ms", "p95_violations", 0),
+        _safe_get(hpa, "p95_latency_ms", "p95_violations", default=0) or 0,
+        _safe_get(cs, "p95_latency_ms", "p95_violations", default=0) or 0,
     ]
     axes[1].bar(labels, sla_vals, color=["#ef4444", "#6366f1"], width=0.5)
     axes[1].set_title("SLA Violations", color="#e8e8f0")

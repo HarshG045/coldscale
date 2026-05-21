@@ -1,0 +1,9 @@
+Metric,HPA,ColdScale,Improvement %
+Avg RPS,66.2,43.31,34.6%
+Max RPS,93.94,55.27,41.2%
+Avg P95 Latency (ms),480.13,480.0,0.0%
+Max P95 Latency (ms),480.52,480.0,0.1%
+SLA Violations,N/A,N/A,
+Avg Pods,1.78,10.0,-461.8%
+Max Pods,3,10,-233.3%
+Total Cost ($),0.0028,0.016,-471.4%

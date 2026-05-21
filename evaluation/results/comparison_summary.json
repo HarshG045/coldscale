@@ -1,0 +1,48 @@
+{
+  "comparison": [
+    {
+      "metric": "reaction_time_sec",
+      "hpa_value": Infinity,
+      "coldscale_value": Infinity,
+      "improvement_pct": "N/A",
+      "unit": "seconds"
+    },
+    {
+      "metric": "p95_latency_spike_ms",
+      "hpa_value": 480.5,
+      "coldscale_value": 480.0,
+      "improvement_pct": 0.1,
+      "unit": "milliseconds"
+    },
+    {
+      "metric": "sla_violations_count",
+      "hpa_value": 0,
+      "coldscale_value": 0,
+      "improvement_pct": 0.0,
+      "unit": "count"
+    },
+    {
+      "metric": "total_cost_usd",
+      "hpa_value": 0.0028,
+      "coldscale_value": 0.016,
+      "improvement_pct": -471.4,
+      "unit": "USD"
+    },
+    {
+      "metric": "overprovision_min",
+      "hpa_value": 0.0,
+      "coldscale_value": 0.0,
+      "improvement_pct": 0.0,
+      "unit": "minutes"
+    },
+    {
+      "metric": "predictor_mape_pct",
+      "hpa_value": "N/A",
+      "coldscale_value": "N/A",
+      "improvement_pct": "N/A",
+      "unit": "percent"
+    }
+  ],
+  "hpa_dir": "coldscale/evaluation/results/hpa_spike",
+  "coldscale_dir": "coldscale/evaluation/results/coldscale_spike"
+}

@@ -1,0 +1,20 @@
+{
+  "timestamp": "20260521_203322",
+  "duration_minutes": 2,
+  "rps": {
+    "mean": 66.2,
+    "max": 93.94,
+    "min": 54.49
+  },
+  "p95_latency_ms": {
+    "mean": 480.13,
+    "max": 480.52,
+    "p95_violations": 0
+  },
+  "pods": {
+    "mean": 1.78,
+    "max": 3,
+    "min": 1
+  },
+  "total_cost_usd": 0.0028
+}
