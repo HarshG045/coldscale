@@ -309,6 +309,7 @@ async def api_spike(
     return JSONResponse(content={"status": "spike_triggered", **result})
 
 
+@app.get("/process", tags=["workload"])
 @app.get("/api/process", tags=["workload"])
 async def api_process():
     """

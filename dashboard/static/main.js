@@ -1,5 +1,5 @@
 /* ======================================================================
-   ColdScale — Dashboard Client-Side Logic
+   ColdScale — Dashboard Client-Side Logic (SaaS Light-Theme Edition)
    Chart.js charts, Socket.IO live updates, tab switching, controls
    ====================================================================== */
 
@@ -16,13 +16,15 @@ let chartLatencyLive = null;
 let chartPredVsActual = null;
 let chartHpaPods = null;
 let chartCsPods = null;
+let chartRpsAccuracy = null;
+let chartPodTimeline = null;
 
 const MAX_DATA_POINTS = 60; // 10 minutes at 5s intervals
 
-// Chart.js defaults
-Chart.defaults.color = '#8b8fa8';
-Chart.defaults.borderColor = 'rgba(42, 45, 58, 0.6)';
-Chart.defaults.font.family = "system-ui, -apple-system, sans-serif";
+// Chart.js defaults (SaaS Light Theme)
+Chart.defaults.color = '#475569'; // Slate 600
+Chart.defaults.borderColor = '#e2e8f0'; // Slate 200
+Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
 Chart.defaults.font.size = 11;
 
 // ---------------------------------------------------------------------------
@@ -33,10 +35,66 @@ document.addEventListener('DOMContentLoaded', () => {
     connectSocket();
     setupTabs();
     loadColdStartData();
+    setupSidebarToggle();
 
     // Fallback polling every 5s
     setInterval(pollMetrics, 5000);
 });
+
+// ---------------------------------------------------------------------------
+// Sidebar Toggle (Collapsible)
+// ---------------------------------------------------------------------------
+function setupSidebarToggle() {
+    const sidebar = document.querySelector('.sidebar');
+    const toggleBtn = document.getElementById('sidebar-toggle');
+    
+    if (sidebar && toggleBtn) {
+        // Restore state
+        const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+        if (isCollapsed) {
+            sidebar.classList.add('collapsed');
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
+            
+            // Resize charts after transition finishes
+            setTimeout(() => {
+                const charts = [
+                    chartRpsLive, 
+                    chartLatencyLive, 
+                    chartPredVsActual, 
+                    chartHpaPods, 
+                    chartCsPods, 
+                    chartRpsAccuracy, 
+                    chartPodTimeline
+                ];
+                charts.forEach(chart => {
+                    if (chart) chart.resize();
+                });
+            }, 250);
+        });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Cost Formatting Utility (Fixes negative cost bug & formats cents nicely)
+// ---------------------------------------------------------------------------
+function formatCost(val) {
+    const numericVal = parseFloat(val) || 0;
+    const nonNegative = Math.max(0, numericVal);
+    
+    if (nonNegative === 0) {
+        return '$0.00';
+    }
+    // For microscopic fractional costs (e.g. less than 1 cent)
+    if (nonNegative < 0.01) {
+        return '$' + nonNegative.toFixed(4);
+    }
+    // Standard cents formatting
+    return '$' + nonNegative.toFixed(2);
+}
 
 // ---------------------------------------------------------------------------
 // Socket.IO
@@ -101,7 +159,8 @@ function updateMetricCards(data) {
         else if (p95 > 400) p95El.classList.add('text-amber');
     }
 
-    setText('metric-cost', '$' + (data.cost_total || 0).toFixed(4));
+    // Apply negative cost guard & readable format
+    setText('metric-cost', formatCost(data.cost_total));
 
     // SLA violations with color
     const slaEl = document.getElementById('metric-sla');
@@ -120,6 +179,32 @@ function updateMetricCards(data) {
         } else {
             mapeEl.innerHTML = '—<span class="metric-unit">%</span>';
         }
+    }
+
+    // Update 7th Card: Scaling Events (last 5 min)
+    updateScalingEvents();
+}
+
+// ---------------------------------------------------------------------------
+// Scaling Events (last 5 min) calculation
+// ---------------------------------------------------------------------------
+async function updateScalingEvents() {
+    try {
+        const resp = await fetch('/api/decisions');
+        if (!resp.ok) return;
+        const decisions = await resp.json();
+        
+        const now = Date.now();
+        const fiveMinAgo = now - (5 * 60 * 1000);
+        
+        const scaleUpEvents = decisions.filter(d => {
+            const timestamp = new Date(d.timestamp).getTime();
+            return d.decision === 'SCALE_UP' && timestamp >= fiveMinAgo;
+        });
+
+        setText('metric-scaling-events', scaleUpEvents.length);
+    } catch (e) {
+        console.error('Failed to compute Scaling Events metric:', e);
     }
 }
 
@@ -172,7 +257,18 @@ function initCharts() {
     // Live RPS chart
     const rpsCtx = document.getElementById('chart-rps-live');
     if (rpsCtx) {
-        chartRpsLive = new Chart(rpsCtx.getContext('2d'), {
+        const ctx = rpsCtx.getContext('2d');
+        
+        // Premium Gradients
+        const rpsGradient = ctx.createLinearGradient(0, 0, 0, 200);
+        rpsGradient.addColorStop(0, 'rgba(14, 165, 233, 0.15)');
+        rpsGradient.addColorStop(1, 'rgba(14, 165, 233, 0.0)');
+
+        const podGradient = ctx.createLinearGradient(0, 0, 0, 200);
+        podGradient.addColorStop(0, 'rgba(16, 185, 129, 0.1)');
+        podGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+        chartRpsLive = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: [],
@@ -180,8 +276,8 @@ function initCharts() {
                     {
                         label: 'Actual RPS',
                         data: [],
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderColor: '#0ea5e9',
+                        backgroundColor: rpsGradient,
                         fill: true,
                         tension: 0.3,
                         pointRadius: 0,
@@ -202,8 +298,8 @@ function initCharts() {
                     {
                         label: 'Pod Count',
                         data: [],
-                        borderColor: '#22c55e',
-                        backgroundColor: 'rgba(34, 197, 94, 0.08)',
+                        borderColor: '#10b981',
+                        backgroundColor: podGradient,
                         fill: true,
                         stepped: true,
                         pointRadius: 0,
@@ -219,7 +315,7 @@ function initCharts() {
                 plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } } },
                 scales: {
                     x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-                    y: { position: 'left', title: { display: true, text: 'RPS' }, beginAtZero: true },
+                    y: { position: 'left', title: { display: true, text: 'RPS' }, beginAtZero: true, grid: { color: '#e2e8f0' } },
                     y1: { position: 'right', title: { display: true, text: 'Pods' }, beginAtZero: true, grid: { drawOnChartArea: false } },
                 },
             },
@@ -229,7 +325,12 @@ function initCharts() {
     // Latency chart
     const latCtx = document.getElementById('chart-latency-live');
     if (latCtx) {
-        chartLatencyLive = new Chart(latCtx.getContext('2d'), {
+        const ctx = latCtx.getContext('2d');
+        const latGradient = ctx.createLinearGradient(0, 0, 0, 100);
+        latGradient.addColorStop(0, 'rgba(245, 158, 11, 0.15)');
+        latGradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+        chartLatencyLive = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: [],
@@ -237,7 +338,7 @@ function initCharts() {
                     label: 'P95 Latency (ms)',
                     data: [],
                     borderColor: '#f59e0b',
-                    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                    backgroundColor: latGradient,
                     fill: true,
                     tension: 0.3,
                     pointRadius: 0,
@@ -258,14 +359,14 @@ function initCharts() {
                                 borderColor: '#ef4444',
                                 borderWidth: 2,
                                 borderDash: [6, 4],
-                                label: { display: true, content: 'SLA 500ms', position: 'end', backgroundColor: 'rgba(239,68,68,0.8)', font: { size: 10 } },
+                                label: { display: true, content: 'SLA 500ms', position: 'end', backgroundColor: 'rgba(239,68,68,0.85)', font: { size: 10, weight: 'bold' } },
                             },
                         },
                     },
                 },
                 scales: {
                     x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-                    y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'ms' }, grid: { color: '#e2e8f0' } },
                 },
             },
         });
@@ -282,7 +383,7 @@ function initCharts() {
                     {
                         label: 'Actual RPS',
                         data: [],
-                        borderColor: '#3b82f6',
+                        borderColor: '#0ea5e9',
                         tension: 0.3,
                         pointRadius: 0,
                         borderWidth: 2,
@@ -304,9 +405,76 @@ function initCharts() {
                 plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } },
                 scales: {
                     x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 12 } },
-                    y: { beginAtZero: true, title: { display: true, text: 'RPS' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'RPS' }, grid: { color: '#e2e8f0' } },
                 },
             },
+        });
+    }
+
+    // Prediction error accuracy bar chart (scaler tab)
+    const accCtx = document.getElementById('chart-rps-accuracy');
+    if (accCtx) {
+        chartRpsAccuracy = new Chart(accCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'MAPE Error (%)',
+                    data: [],
+                    backgroundColor: 'rgba(79, 70, 229, 0.75)',
+                    hoverBackgroundColor: '#4f46e5',
+                    borderColor: '#4f46e5',
+                    borderWidth: 1,
+                    borderRadius: 4, // rounded bars
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+                    y: { beginAtZero: true, title: { display: true, text: 'Error (%)' }, grid: { color: '#e2e8f0' } },
+                }
+            }
+        });
+    }
+
+    // Pod scaling timeline step chart (scaler tab)
+    const timelineCtx = document.getElementById('chart-pod-timeline');
+    if (timelineCtx) {
+        chartPodTimeline = new Chart(timelineCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Replica Count',
+                    data: [],
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.06)',
+                    fill: true,
+                    stepped: true, // stepped line chart
+                    tension: 0,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#4f46e5',
+                    pointHoverRadius: 6,
+                    borderWidth: 2.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    annotation: {
+                        annotations: {} // dynamically added decisions reasons
+                    }
+                },
+                scales: {
+                    x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+                    y: { beginAtZero: true, min: 0, max: 12, title: { display: true, text: 'Pods' }, ticks: { stepSize: 1 }, grid: { color: '#e2e8f0' } },
+                }
+            }
         });
     }
 
@@ -315,8 +483,8 @@ function initCharts() {
     if (hpaCtx) {
         chartHpaPods = new Chart(hpaCtx.getContext('2d'), {
             type: 'line',
-            data: { labels: [], datasets: [{ label: 'Pods', data: [], borderColor: '#6b7280', stepped: true, borderWidth: 2, fill: true, backgroundColor: 'rgba(107,114,128,0.1)' }] },
-            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: true }, y: { beginAtZero: true, max: 12 } }, plugins: { legend: { display: false } } },
+            data: { labels: [], datasets: [{ label: 'Pods', data: [], borderColor: '#64748b', stepped: true, borderWidth: 2, fill: true, backgroundColor: 'rgba(100,116,139,0.06)' }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: true }, y: { beginAtZero: true, max: 12, grid: { color: '#e2e8f0' } } }, plugins: { legend: { display: false } } },
         });
     }
 
@@ -324,8 +492,8 @@ function initCharts() {
     if (csCtx) {
         chartCsPods = new Chart(csCtx.getContext('2d'), {
             type: 'line',
-            data: { labels: [], datasets: [{ label: 'Pods', data: [], borderColor: '#3b82f6', stepped: true, borderWidth: 2, fill: true, backgroundColor: 'rgba(59,130,246,0.1)' }] },
-            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: true }, y: { beginAtZero: true, max: 12 } }, plugins: { legend: { display: false } } },
+            data: { labels: [], datasets: [{ label: 'Pods', data: [], borderColor: '#4f46e5', stepped: true, borderWidth: 2, fill: true, backgroundColor: 'rgba(79, 70, 229, 0.06)' }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: true }, y: { beginAtZero: true, max: 12, grid: { color: '#e2e8f0' } } }, plugins: { legend: { display: false } } },
         });
     }
 }
@@ -397,6 +565,19 @@ function switchTab(tabName) {
     if (tabName === 'settings') loadColdStartData();
 }
 
+// Helper to shorten the reasons for annotations
+function getShortReason(reason) {
+    if (!reason) return 'Manual';
+    const lower = reason.toLowerCase();
+    if (lower.includes('spike')) return 'Traffic Spike';
+    if (lower.includes('cooldown')) return 'Cooldown active';
+    if (lower.includes('sla')) return 'SLA Violation risk';
+    if (lower.includes('predictive') || lower.includes('prophet')) return 'Predictive load';
+    
+    // Fallback to first few words
+    return reason.split(' ').slice(0, 2).join(' ');
+}
+
 // ---------------------------------------------------------------------------
 // Load decisions (Scaler tab)
 // ---------------------------------------------------------------------------
@@ -438,12 +619,12 @@ async function loadDecisions() {
                 <td><span class="badge ${badgeClass}">${d.decision}</span></td>
                 <td>${d.current_pods}→${d.target_pods}</td>
                 <td>${(d.predicted_rps || 0).toFixed(1)}</td>
-                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${d.reason}</td>
+                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;" title="${d.reason}">${d.reason}</td>
                 <td>${costDelta}</td>
             </tr>`;
         }).join('');
 
-        // Update pred vs actual chart
+        // 1. Update pred vs actual chart
         if (chartPredVsActual && decisions.length > 0) {
             chartPredVsActual.data.labels = decisions.map(d =>
                 new Date(d.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
@@ -451,6 +632,56 @@ async function loadDecisions() {
             chartPredVsActual.data.datasets[0].data = decisions.map(d => d.current_rps || 0);
             chartPredVsActual.data.datasets[1].data = decisions.map(d => d.predicted_rps || 0);
             chartPredVsActual.update();
+        }
+
+        // 2. Update prediction accuracy MAPE error bar chart
+        if (chartRpsAccuracy && decisions.length > 0) {
+            chartRpsAccuracy.data.labels = decisions.map(d =>
+                new Date(d.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
+            );
+            chartRpsAccuracy.data.datasets[0].data = decisions.map(d => {
+                const actual = d.current_rps || 0;
+                const pred = d.predicted_rps || 0;
+                if (actual === 0 && pred === 0) return 0;
+                return (Math.abs(actual - pred) / Math.max(1, actual)) * 100;
+            });
+            chartRpsAccuracy.update();
+        }
+
+        // 3. Update Pod Scaling Timeline chart & annotations
+        if (chartPodTimeline && decisions.length > 0) {
+            chartPodTimeline.data.labels = decisions.map(d =>
+                new Date(d.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
+            );
+            chartPodTimeline.data.datasets[0].data = decisions.map(d => d.target_pods || 0);
+
+            // Construct annotations for scaling events
+            const annotations = {};
+            decisions.forEach((d, idx) => {
+                if (d.decision && d.decision !== 'HOLD') {
+                    const isUp = d.decision === 'SCALE_UP';
+                    const shortReason = getShortReason(d.reason);
+                    
+                    annotations[`event_${idx}`] = {
+                        type: 'label',
+                        xValue: idx,
+                        yValue: d.target_pods,
+                        backgroundColor: isUp ? '#10b981' : '#4f46e5',
+                        borderColor: '#ffffff',
+                        borderWidth: 1.5,
+                        color: '#ffffff',
+                        content: (isUp ? '▲' : '▼') + ' ' + shortReason,
+                        font: { size: 9, weight: 'bold', family: 'Inter' },
+                        padding: 4,
+                        borderRadius: 4,
+                        position: 'center',
+                        yAdjust: isUp ? -18 : 18, // offset label above or below the point
+                    };
+                }
+            });
+
+            chartPodTimeline.options.plugins.annotation.annotations = annotations;
+            chartPodTimeline.update();
         }
 
     } catch (e) {
@@ -524,6 +755,9 @@ async function startLocust() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Stop Locust
+// ---------------------------------------------------------------------------
 async function stopLocust() {
     try {
         await fetch('/api/control', {
@@ -594,10 +828,10 @@ async function testConnection() {
     const result = await sendControl('test_connection', { prometheus_url: url });
     if (result.status === 'connected') {
         resultEl.textContent = '✓ Connected';
-        resultEl.classList.add('connected');
+        resultEl.className = 'connection-result connected';
     } else {
         resultEl.textContent = '✗ Failed';
-        resultEl.classList.add('failed');
+        resultEl.className = 'connection-result failed';
     }
 }
 
@@ -672,8 +906,8 @@ async function runExperiment(mode) {
     // Start locust with spike scenario
     await sendControl('start_locust', {
         scenario: 'spike',
-        users: 100,
-        spawn_rate: 10,
+        users: 30,
+        spawn_rate: 3,
         host: document.getElementById('locust-host')?.value || 'http://localhost:8000',
         duration: '40m',
     });
@@ -704,22 +938,31 @@ async function loadComparison() {
                 colorClass = improvement > 0 ? 'comparison-win' : (improvement < 0 ? 'comparison-lose' : 'comparison-tie');
             }
             const improvementStr = typeof improvement === 'number' ? improvement.toFixed(1) + '%' : improvement;
+            
+            // Format comparison values properly if they represent costs
+            let hpaVal = row.hpa_value;
+            let csVal = row.coldscale_value;
+            if (row.metric === 'total_cost_usd') {
+                hpaVal = formatCost(row.hpa_value).substring(1); // remove leading $ since table has header or we can include it
+                csVal = formatCost(row.coldscale_value).substring(1);
+            }
+
             return `<tr>
                 <td>${row.metric}</td>
-                <td>${row.hpa_value}</td>
-                <td>${row.coldscale_value}</td>
+                <td>${hpaVal}</td>
+                <td>${csVal}</td>
                 <td class="${colorClass}">${improvementStr}</td>
             </tr>`;
         }).join('');
 
-        // Show cost summary
+        // Show cost summary (fixed negative cost & formatted properly)
         const costRow = data.comparison.find(r => r.metric === 'total_cost_usd');
         if (costRow) {
             document.getElementById('cost-summary').style.display = 'block';
-            setText('cost-hpa', '$' + costRow.hpa_value);
-            setText('cost-cs', '$' + costRow.coldscale_value);
-            const saved = (parseFloat(costRow.hpa_value) - parseFloat(costRow.coldscale_value));
-            setText('cost-saved', saved > 0 ? '$' + saved.toFixed(4) : 'Cost neutral — benefit is reliability');
+            setText('cost-hpa', formatCost(costRow.hpa_value));
+            setText('cost-cs', formatCost(costRow.coldscale_value));
+            const saved = (parseFloat(costRow.hpa_value) || 0) - (parseFloat(costRow.coldscale_value) || 0);
+            setText('cost-saved', saved > 0 ? formatCost(saved) : 'Cost neutral — benefit is reliability');
         }
 
     } catch (e) {

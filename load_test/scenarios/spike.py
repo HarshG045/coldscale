@@ -19,12 +19,12 @@ class SpikeScenario(LoadTestShape):
 
     # (duration_cumulative_sec, target_users, spawn_rate)
     stages = [
-        {"duration": 600, "users": 20, "spawn_rate": 5},     # 0-10 min: baseline
-        {"duration": 900, "users": 100, "spawn_rate": 16},    # 10-15 min: ramp to 100
-        {"duration": 1200, "users": 100, "spawn_rate": 10},   # 15-20 min: hold 100
-        {"duration": 1500, "users": 20, "spawn_rate": 10},    # 20-25 min: back to 20
-        {"duration": 2100, "users": 20, "spawn_rate": 5},     # 25-35 min: hold 20
-        {"duration": 2400, "users": 80, "spawn_rate": 20},    # 35-40 min: second spike
+        {"duration": 600, "users": 10, "spawn_rate": 3},     # 0-10 min: baseline
+        {"duration": 900, "users": 30, "spawn_rate": 3},     # 10-15 min: ramp to 30
+        {"duration": 1200, "users": 30, "spawn_rate": 3},    # 15-20 min: hold 30
+        {"duration": 1500, "users": 10, "spawn_rate": 3},    # 20-25 min: back to 10
+        {"duration": 2100, "users": 10, "spawn_rate": 2},     # 25-35 min: hold 10
+        {"duration": 2400, "users": 25, "spawn_rate": 4},     # 35-40 min: second spike
     ]
 
     def tick(self):

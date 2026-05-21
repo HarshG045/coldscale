@@ -49,3 +49,17 @@
 2026-05-21 22:27:50,743 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
 2026-05-21 22:28:20,829 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=2 p95=0.00ms
 2026-05-21 22:28:20,853 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 2\u21922 | pred_rps=0.0 | reason=At optimal count (2 pods)
+2026-05-22 00:54:07,429 [INFO] coldscale.cold_start: Loaded kubeconfig from default location
+2026-05-22 00:54:07,430 [INFO] coldscale.scaling_engine: ScalingEngine initialized (mode=balanced, anti_oscillation=180s)
+2026-05-22 00:54:07,430 [INFO] coldscale.scaling_engine: ScalingEngine starting (interval=30s, cooldown=60s, pods=1–10, SLA=500ms)
+2026-05-22 00:54:07,522 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=1 p95=0.00ms
+2026-05-22 00:54:09,213 [ERROR] prophet.plot: Importing plotly failed. Interactive plots will not work.
+2026-05-22 00:54:09,502 [INFO] coldscale.predictor: Prophet trained on 241 points
+2026-05-22 00:54:09,502 [INFO] coldscale.scaling_engine: Prophet model retrained successfully
+2026-05-22 00:54:09,540 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 1\u21921 | pred_rps=0.0 | reason=At optimal count (1 pods)
+2026-05-22 00:54:39,605 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=1 p95=0.00ms
+2026-05-22 00:54:39,651 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 1\u21921 | pred_rps=0.0 | reason=At optimal count (1 pods)
+2026-05-22 00:55:09,726 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=1 p95=0.00ms
+2026-05-22 00:55:09,777 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 1\u21921 | pred_rps=0.0 | reason=At optimal count (1 pods)
+2026-05-22 00:55:39,868 [INFO] coldscale.scaling_engine: Cycle: rps=0.00 pods=1 p95=0.00ms
+2026-05-22 00:55:40,027 [INFO] coldscale.scaling_engine: Decision: HOLD | pods 1\u21921 | pred_rps=0.0 | reason=At optimal count (1 pods)

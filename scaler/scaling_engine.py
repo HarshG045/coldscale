@@ -217,8 +217,9 @@ class ScalingEngine:
         mape = self.predictor.get_mape()
 
         # Step 7: Calculate pods needed
-        if predicted_rps > 0:
-            pods_needed = math.ceil(predicted_rps / CAPACITY_PER_POD_RPS)
+        target_rps = max(predicted_rps, rps)
+        if target_rps > 0:
+            pods_needed = math.ceil(target_rps / CAPACITY_PER_POD_RPS)
         else:
             pods_needed = pod_count  # No prediction → hold
 
@@ -256,16 +257,23 @@ class ScalingEngine:
         elif pods_needed > pod_count:
             # Scale-up conditions
             demand_surge = predicted_rps > rps * surge_threshold
+            reactive_scale_up = rps > pod_count * CAPACITY_PER_POD_RPS
             justified = self.cost_model.is_scale_justified(
-                pod_count, pods_needed, predicted_rps, p95_latency
+                pod_count, pods_needed, max(predicted_rps, rps), p95_latency
             )
-            if demand_surge and justified:
+            if (demand_surge or reactive_scale_up) and justified:
                 decision = "SCALE_UP"
-                reason = (
-                    f"Predicted RPS {predicted_rps:.1f} > current {rps:.1f} "
-                    f"(+{((predicted_rps/max(rps,0.01))-1)*100:.0f}%), "
-                    f"need {pods_needed} pods [mode={self.mode}]"
-                )
+                if demand_surge:
+                    reason = (
+                        f"Predicted RPS {predicted_rps:.1f} > current {rps:.1f} "
+                        f"(+{((predicted_rps/max(rps,0.01))-1)*100:.0f}%), "
+                        f"need {pods_needed} pods [mode={self.mode}]"
+                    )
+                else:
+                    reason = (
+                        f"Reactive Scale-Up: current RPS {rps:.1f} exceeds "
+                        f"capacity of {pod_count} pods ({pod_count * CAPACITY_PER_POD_RPS} RPS) [mode={self.mode}]"
+                    )
                 self.stable_cycles = 0
             elif p95_latency > SLA_THRESHOLD_MS * sla_trigger_pct:
                 decision = "SCALE_UP"
